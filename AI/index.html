@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en" class="js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tensioner in Four Days</title>
+<style>
+:root{
+  --bg:#0a0e16; --bg2:#101724; --panel:#141c2b; --line:#24314a;
+  --text:#e8eef8; --muted:#93a2bb; --accent:#f2b230; --accent2:#3d8bff; --ok:#3ccf8e; --warn:#ff6b4a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:hidden}
+section{min-height:100vh;scroll-snap-align:start;position:relative;padding:72px 6vw 56px;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:clamp(34px,5.4vw,76px);line-height:1.04;letter-spacing:-.02em;font-weight:800}
+h2{font-size:clamp(26px,3.4vw,48px);line-height:1.1;letter-spacing:-.01em;font-weight:750;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin-bottom:6px}
+p{color:var(--muted);max-width:760px}
+.kicker{font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px}
+.grad{background:linear-gradient(90deg,#ffd36b,#f2b230 40%,#ff7a45);-webkit-background-clip:text;background-clip:text;color:transparent}
+.blue{color:#7fb2ff}
+.mono{font-family:Consolas,"Cascadia Mono",monospace}
+img{max-width:100%;display:block}
+
+/* nav */
+#dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:50;display:flex;flex-direction:column;gap:10px}
+#dots a{width:10px;height:10px;border-radius:50%;background:#33415c;display:block;transition:.3s}
+#dots a.on{background:var(--accent);transform:scale(1.5);box-shadow:0 0 12px var(--accent)}
+#bar{position:fixed;left:0;top:0;height:3px;background:linear-gradient(90deg,var(--accent2),var(--accent));z-index:60;width:0}
+#clock{position:fixed;left:18px;bottom:16px;z-index:50;font-size:12px;color:var(--muted);background:#0d1320cc;border:1px solid var(--line);padding:6px 10px;border-radius:20px;backdrop-filter:blur(6px)}
+#clock b{color:var(--accent)}
+
+/* reveal */
+.js .rv{opacity:0;transform:translateY(34px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.d1{transition-delay:.12s}.d2{transition-delay:.24s}.d3{transition-delay:.36s}.d4{transition-delay:.48s}
+
+/* hero */
+#hero{overflow:hidden;padding-top:40px}
+#hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#hero .wrap{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1.15fr;gap:3vw;align-items:center}
+#hero .model{filter:drop-shadow(0 40px 60px #000a) drop-shadow(0 0 40px #f2b23022);animation:float 7s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-14px) rotate(.4deg)}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
+.stat{background:#121a29cc;border:1px solid var(--line);border-radius:14px;padding:14px 16px;backdrop-filter:blur(4px)}
+.stat .n{font-size:clamp(24px,2.6vw,38px);font-weight:800;color:#fff}
+.stat .l{font-size:12.5px;color:var(--muted)}
+.scroll{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;font-size:12px;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* panels */
+.cols{display:grid;gap:26px}
+.c2{grid-template-columns:1fr 1fr}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.cfig{margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:21vh;transition:transform .4s}
+.cfig:hover{transform:translateY(-4px) scale(1.02)}
+.cfig img{height:calc(21vh - 44px);width:100%;min-height:0;object-fit:contain}
+.cfig figcaption{flex:0 0 auto;font-size:12px;color:#3a4660;text-align:center;line-height:1.3;margin-top:4px}
+.cfig.wide{grid-column:span 2}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg,#151e2f,#111827);border:1px solid var(--line);border-radius:16px;padding:20px 22px;position:relative;overflow:hidden}
+.card p{font-size:14.5px}
+.card .tag{position:absolute;top:14px;right:14px;font-size:11px;padding:3px 8px;border-radius:10px;background:#f2b23022;color:var(--accent);border:1px solid #f2b23055}
+.shot{background:radial-gradient(ellipse at 50% 60%,#22304a 0%,#0f1522 70%);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;align-items:center;justify-content:center;cursor:zoom-in;transition:transform .4s,border-color .4s}
+.shot:hover{transform:translateY(-4px);border-color:#f2b23088}
+.shot img{max-height:58vh;object-fit:contain;margin:auto}
+.fix{height:30vh}.fix img{max-height:100%!important;max-width:100%}
+.fix2{height:34vh;display:flex;align-items:center;justify-content:center}.fix2 img{max-height:100%!important;max-width:100%}
+.paper{background:#fff;border-radius:12px;padding:10px;cursor:zoom-in}
+.paper img{max-height:62vh;margin:auto}
+.cap{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+
+/* spec table */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+td.ok{color:var(--ok);font-weight:700}
+td.ok::before{content:"\2713  "}
+
+/* versions */
+.vtabs{display:flex;gap:10px;margin:18px 0 18px;flex-wrap:wrap}
+.vtabs button{background:#151e2f;border:1px solid var(--line);color:var(--text);padding:10px 18px;border-radius:30px;font-weight:700;cursor:pointer;font-size:15px;transition:.3s}
+.vtabs button.on{background:var(--accent);color:#1b1300;border-color:var(--accent);box-shadow:0 0 24px #f2b23055}
+.vbody{display:grid;grid-template-columns:1.35fr 1fr;gap:26px;align-items:start}
+.vpanel{display:none;animation:fade .6s}
+.vpanel.on{display:contents}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+.vlist li{margin:0 0 8px 18px;color:var(--muted);font-size:15px}
+.vlist li b{color:var(--text)}
+
+/* timeline */
+.tl{position:relative;margin-top:24px;padding-left:28px}
+.tl::before{content:"";position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:linear-gradient(var(--accent2),var(--accent))}
+.ti{position:relative;margin-bottom:18px}
+.ti::before{content:"";position:absolute;left:-26px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.ti .t{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.ti p{font-size:14.5px}
+
+/* pipeline */
+.pipe{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 26px}
+.step{flex:1;min-width:110px;text-align:center;padding:14px 8px;border-radius:12px;background:#151e2f;border:1px solid var(--line);font-weight:800;font-size:14px;letter-spacing:.06em;position:relative;transition:.4s}
+.step small{display:block;font-weight:500;color:var(--muted);letter-spacing:0;font-size:11.5px;margin-top:4px}
+.step.lit{background:linear-gradient(180deg,#f2b230,#d98d10);color:#1b1300;border-color:#f2b230;box-shadow:0 0 28px #f2b23066;transform:translateY(-4px)}
+.step.lit small{color:#3b2a00}
+.role{display:flex;gap:14px;align-items:flex-start}
+.role .ic{flex:0 0 46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#0a0e16}
+.role h3{margin-bottom:2px}
+.role .who{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+
+/* utilisation bars */
+.ub{margin:9px 0}
+.ub .row{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}
+.ub .row span:last-child{font-family:Consolas,monospace;color:#fff}
+.ub .track{height:9px;border-radius:6px;background:#1d2840;overflow:hidden;position:relative}
+.ub .track::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:var(--warn)}
+.ub .fill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#3d8bff,#3ccf8e 60%,#f2b230);transition:width 1.6s cubic-bezier(.2,.7,.2,1)}
+.calc{background:#0d1422;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-family:Consolas,"Cascadia Mono",monospace;font-size:13.5px;color:#cfe0ff;line-height:1.75;white-space:pre-wrap}
+.calc .c{color:#6f84a8}.calc .r{color:var(--accent);font-weight:700}.calc .g{color:var(--ok)}
+
+/* stages */
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}
+.stg{background:#131b2a;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:zoom-in;transition:.4s}
+.stg:hover{transform:translateY(-5px);border-color:#f2b23088;box-shadow:0 16px 40px #0008}
+.stg .im{height:170px;background:radial-gradient(ellipse at 50% 60%,#22304a,#0f1522 75%);display:flex;align-items:center;justify-content:center;padding:10px}
+.stg .im img{max-height:150px;object-fit:contain}
+.stg .tx{padding:12px 14px}
+.stg .tx b{font-size:12px;color:var(--accent);letter-spacing:.1em}
+.stg .tx h3{font-size:16px;margin:2px 0}
+.stg .tx p{font-size:13px}
+
+/* compare slider */
+.cmp{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);height:62vh;background:radial-gradient(ellipse at 50% 60%,#22304a,#0b111c 75%);user-select:none}
+.cmp .lay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:30px}
+.cmp .lay img{max-height:100%;max-width:100%;object-fit:contain}
+.cmp .top{clip-path:inset(0 0 0 50%)}
+.cmp .hand{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--accent);box-shadow:0 0 18px var(--accent);cursor:ew-resize}
+.cmp .hand::after{content:"\2194";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:var(--accent);color:#1b1300;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px}
+.cmp .lbl{position:absolute;top:14px;font-size:12px;font-weight:800;letter-spacing:.14em;padding:5px 10px;border-radius:8px;background:#000a}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+
+/* big numbers */
+.bign{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:18px}
+.bign .card .n{font-size:clamp(34px,4vw,58px);font-weight:900;line-height:1}
+.bign .card .l{font-size:13.5px;color:var(--muted);margin-top:6px}
+
+/* versus */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.lane{border-radius:16px;padding:22px;border:1px solid var(--line)}
+.lane.old{background:#151a24}
+.lane.new{background:linear-gradient(180deg,#2a1f08,#151a24);border-color:#f2b23066}
+.gantt{margin-top:12px}
+.gantt .g{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px;color:var(--muted)}
+.gantt .g span{flex:0 0 150px}
+.gantt .g i{display:block;height:14px;border-radius:7px;width:0;transition:width 1.8s cubic-bezier(.2,.7,.2,1)}
+.old .gantt i{background:#4a5670}
+.new .gantt i{background:linear-gradient(90deg,#f2b230,#ff7a45)}
+
+/* final */
+#final{text-align:center;align-items:center;overflow:hidden}
+#final h1{max-width:1100px}
+#final p{margin:18px auto 0;font-size:18px}
+#final .q{margin-top:34px;font-size:clamp(22px,2.8vw,38px);font-weight:800;color:#fff;max-width:1000px;line-height:1.2}
+#final .q em{font-style:normal;color:var(--accent)}
+.btw{margin-top:22px;font-size:15px;color:var(--muted);letter-spacing:.02em}.btw b{color:var(--accent)}
+#final img{max-width:min(980px,90vw);max-height:46vh;object-fit:contain;margin:30px auto 0;filter:drop-shadow(0 30px 50px #000c)}
+
+/* lightbox */
+#lb{position:fixed;inset:0;background:#05080ef2;z-index:100;display:none;align-items:center;justify-content:center;padding:4vh 4vw;cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+#lb.paper img{background:#fff;padding:10px}
+
+@media (max-width:980px){
+  #hero .wrap,.c2,.c3,.c4,.vbody,.vs{grid-template-columns:1fr}
+  .stats,.bign{grid-template-columns:1fr 1fr}
+  .stages,.cgrid{grid-template-columns:1fr 1fr}.cfig.wide{grid-column:span 2}
+  section{padding:64px 16px 48px}
+  #dots{display:none}
+  .gantt .g span{flex-basis:110px}
+}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav id="dots"></nav>
+<div id="clock">Project clock: <b id="clk">Day 0</b></div>
+
+<!-- 1 HERO -->
+<section id="hero" data-day="Overview">
+  <canvas id="net"></canvas>
+  <div class="wrap">
+    <div>
+      <div class="kicker rv">Case study · 15 t track tensioner · offshore cable lay</div>
+      <h1 class="rv d1">From a hand sketch to a <span class="grad">production-ready design</span> in four days.</h1>
+      <p class="rv d2" style="margin-top:18px;font-size:18px">One design engineer working with AI directly in Autodesk Inventor and Excel. Five design revisions, a live calculation workbook and a parametric, skeleton-driven 3D model of 239 files.</p>
+      <div class="stats rv d3">
+        <div class="stat"><div class="n" data-count="4">0</div><div class="l">days, sketch → v5 model</div></div>
+        <div class="stat"><div class="n" data-count="5">0</div><div class="l">concept revisions</div></div>
+        <div class="stat"><div class="n" data-count="103">0</div><div class="l">strength checks ≤ 1.0</div></div>
+        <div class="stat"><div class="n" data-count="239">0</div><div class="l">Inventor parts &amp; assemblies</div></div>
+      </div>
+    </div>
+    <div class="rv d2"><img class="model" src="img/main_hero.png" alt="Final tensioner model, isometric view"></div>
+  </div>
+  <div class="scroll">Scroll ↓</div>
+</section>
+
+<!-- 2 INPUT -->
+<section data-day="Day 1 — input">
+  <div class="kicker rv">Starting point</div>
+  <h2 class="rv d1">What we received: <span class="grad">two scanned sketches</span>, a one-page spec and a rough concept model.</h2>
+  <div class="cols c3" style="margin-top:22px">
+    <div class="rv d1"><div class="paper fix2" data-lb="img/scan/skannet_p01.png"><img src="img/scan/skannet_p01.png" alt="Hand sketch page 1"></div><div class="cap">Hand sketch 1: tracks, frame, guide rollers</div></div>
+    <div class="rv d2"><div class="paper fix2" data-lb="img/scan/skannet_p02.png"><img src="img/scan/skannet_p02.png" alt="Hand sketch page 2"></div><div class="cap">Hand sketch 2: columns, cylinder, chain over drum</div></div>
+    <div class="rv d3"><div class="shot fix2" data-lb="img/concept.png"><img src="img/concept.png" alt="Received concept model"></div><div class="cap">Received concept model (Inventor)</div></div>
+  </div>
+  <div class="card rv d4" style="margin-top:22px">
+    <table>
+      <tr><th>Client requirement</th><th>Required</th><th>Delivered by v5</th><th></th></tr>
+      <tr><td>Line pull</td><td>≥ 5 t</td><td>15 t design pull (147 kN), 2 tracks</td><td class="ok">met</td></tr>
+      <tr><td>Track contact length</td><td>≥ 2 m</td><td>2.75 m</td><td class="ok">met</td></tr>
+      <tr><td>Product</td><td>Ø168 mm</td><td>PU pads R90 sized to Ø168, adjustable squeeze</td><td class="ok">met</td></tr>
+      <tr><td>Overall height / length</td><td>≤ 2.6 m / ≤ 5 m</td><td>2.18 m (transport) / 3.90 m</td><td class="ok">met</td></tr>
+      <tr><td>Weight</td><td>≤ 10 t</td><td>9.27 t incl. base (from the 3D model)</td><td class="ok">met</td></tr>
+      <tr><td>Speed / power</td><td>0–600 m/h, 415–440 V 50–60 Hz</td><td>10 rpm drum, 14.2 kW per track, gearbox i = 147</td><td class="ok">met</td></tr>
+      <tr><td>Lifting / marine</td><td>padeyes, marinized</td><td>lift case with DAF 2.0, 1.75° tilt; marine finish plan</td><td class="ok">met</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 3 AUDIT -->
+<section data-day="Day 1 — audit">
+  <div class="kicker rv">Day 1 · first evening</div>
+  <h2 class="rv d1">The AI read the existing model and <span class="grad">found the weak point</span> before any design work started.</h2>
+  <div class="cols c2" style="margin-top:20px;align-items:center">
+    <div class="rv d1">
+      <div class="tl">
+        <div class="ti"><div class="t">Scan</div><p>The concept assembly was read through the Inventor API (read-only): parts, envelopes, drives, rollers, chain.</p></div>
+        <div class="ti"><div class="t">Cross-check against the catalogue</div><p>The concept chain: ISO M112, pitch 125, one strand per track. The catalogue gives <b style="color:#fff">16 kN working load per strand</b>, with a safety factor of only <b style="color:var(--warn)">1.5 to breaking</b> at 15 t.</p></div>
+        <div class="ti"><div class="t">Decision with the engineer</div><p>New chain FV250 in two strands, new drum z = 8 and a new tensioning system. Safety to breaking rose to <b style="color:var(--ok)">6.1</b>.</p></div>
+        <div class="ti"><div class="t">Layout v2, the same night</div><p>"Sled + two columns", a separate pinned base, load pins and hinged roller cassettes. Drawn to scale as an interactive HTML page.</p></div>
+      </div>
+    </div>
+    <div class="rv d2"><div class="paper" data-lb="img/layouts/v2_front.png"><img src="img/layouts/v2_front.png" alt="Layout v2 front view"></div><div class="cap">Layout v2: scaled front view, produced by the AI on day 1 (working labels in Russian)</div></div>
+  </div>
+</section>
+
+<!-- 4 EVOLUTION -->
+<section data-day="Day 2 — v2 → v5">
+  <div class="kicker rv">Day 2 · concept evolution</div>
+  <h2 class="rv d1">Four concept revisions in <span class="grad">one day</span>. Every node challenged and recalculated.</h2>
+  <div class="vtabs rv d2" id="vtabs">
+    <button data-v="2" class="on">v2 · Sled</button><button data-v="3">v3 · C-frame</button><button data-v="4">v4 · Precise fits</button><button data-v="5">v5 · Every node</button>
+  </div>
+  <div class="vbody rv d3">
+    <div class="vpanel on" data-v="2">
+      <div class="paper" data-lb="img/layouts/v2_front.png"><img src="img/layouts/v2_front.png" alt="v2"></div>
+      <div><h3>v2: sled and two columns</h3><ul class="vlist">
+        <li><b>Chain</b> replaced: FV250, two strands per track</li><li><b>Base</b> separate, on 4 × Ø60 pins, two of them load pins</li>
+        <li><b>Carriage</b> on CHS columns with bronze belts</li><li><b>Rollers</b> in hinged cassettes for product loading</li></ul>
+        <p style="margin-top:10px">Accepted by the engineer as a whole and used as the basis for v3.</p></div>
+    </div>
+    <div class="vpanel" data-v="3">
+      <div class="paper" data-lb="img/layouts/v3_front.png"><img src="img/layouts/v3_front.png" alt="v3"></div>
+      <div><h3>v3: twin traverses, modules on forks</h3><ul class="vlist">
+        <li><b>C-frame</b> of two identical traverses on columns</li><li><b>Track modules</b> identical, slid into pockets on forks</li>
+        <li><b>Cylinders</b> in an open bay, replaceable without a crane</li><li><b>Detailed plan</b>: ~95 parts specified, 10 node documents</li></ul>
+        <div class="paper" style="margin-top:12px" data-lb="img/layouts/v3_fork.png"><img src="img/layouts/v3_fork.png" alt="v3 fork node" style="max-height:22vh"></div></div>
+    </div>
+    <div class="vpanel" data-v="4">
+      <div class="paper" data-lb="img/layouts/v4_front.png"><img src="img/layouts/v4_front.png" alt="v4"></div>
+      <div><h3>v4: no bolts in the load path</h3><ul class="vlist">
+        <li><b>Engineer's rule:</b> precise play-free fits, bolts only clamp</li><li><b>Trunnion</b> with a 1:10 cone at the end, pulled in by a clamp flange</li>
+        <li><b>Bronze</b> rear belt, H7/g6</li><li>Every joint re-evaluated against the rule</li></ul>
+        <div class="paper" style="margin-top:12px" data-lb="img/layouts/v4_nodeA.png"><img src="img/layouts/v4_nodeA.png" alt="v4 node A" style="max-height:22vh"></div></div>
+    </div>
+    <div class="vpanel" data-v="5">
+      <div class="paper" data-lb="img/layouts/v5_front.png"><img src="img/layouts/v5_front.png" alt="v5"></div>
+      <div><h3>v5: every node analysed the same way</h3><ul class="vlist">
+        <li><b>22 changes</b> across 15 nodes; 11 nodes confirmed unchanged</li><li><b>3 rounds</b> of independent design review</li>
+        <li>New load case found: <b>rope end inside the tracks</b> (1.29 → 0.96)</li><li>Accepted as a whole, the basis for modelling</li></ul>
+        <div class="paper" style="margin-top:12px" data-lb="img/layouts/v5_nodeA.png"><img src="img/layouts/v5_nodeA.png" alt="v5 node A" style="max-height:22vh"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 CALCS -->
+<section data-day="Day 2 — calculations">
+  <div class="kicker rv">Engineering, not just geometry</div>
+  <h2 class="rv d1">A live calculation workbook, <span class="grad">generated from text</span> and checked against the plan.</h2>
+  <div class="cols c2" style="margin-top:18px">
+    <div class="rv d1">
+      <div class="cols c3" style="gap:12px;margin-bottom:16px">
+        <div class="card"><div class="stat" style="background:none;border:0;padding:0"><div class="n" data-count="13">0</div><div class="l">sheets with live formulas</div></div></div>
+        <div class="card"><div class="stat" style="background:none;border:0;padding:0"><div class="n" data-count="513">0</div><div class="l">named values</div></div></div>
+        <div class="card"><div class="stat" style="background:none;border:0;padding:0"><div class="n" data-count="34">0</div><div class="l">schemes &amp; charts</div></div></div>
+      </div>
+      <div class="card" id="ubars">
+        <h3>Utilisation, selected checks (limit = 1.0)</h3>
+        <div class="ub"><div class="row"><span>Mass budget (workbook, incl. margin)</span><span>0.97</span></div><div class="track"><div class="fill" data-w="97"></div></div></div>
+        <div class="ub"><div class="row"><span>Rope end inside tracks, valve at 20 %</span><span>0.96</span></div><div class="track"><div class="fill" data-w="96"></div></div></div>
+        <div class="ub"><div class="row"><span>Load pin, full pull on one pin</span><span>0.91</span></div><div class="track"><div class="fill" data-w="91"></div></div></div>
+        <div class="ub"><div class="row"><span>Sled trunnions with lower module weight</span><span>0.90</span></div><div class="track"><div class="fill" data-w="90"></div></div></div>
+        <div class="ub"><div class="row"><span>Column at Ø242 groove</span><span>0.77</span></div><div class="track"><div class="fill" data-w="77"></div></div></div>
+        <div class="ub"><div class="row"><span>Tension drum track, contact 947 MPa</span><span>0.76</span></div><div class="track"><div class="fill" data-w="76"></div></div></div>
+        <div class="ub"><div class="row"><span>Clamp flange 25 mm</span><span>0.58</span></div><div class="track"><div class="fill" data-w="58"></div></div></div>
+        <p style="font-size:12.5px;margin-top:10px">Concept level: allowable = yield / 1.5, EN 1993-1-8 for joints. Fatigue, FEA and detailed weld checks are planned for the detail design stage.</p>
+      </div>
+    </div>
+    <div class="rv d2">
+      <div class="calc"><span class="c">// Example 1: required squeeze for 15 t line pull</span>
+T      = 15 t × 9.81            = <span class="r">147 kN</span>
+μ      = 0.25  <span class="c">(pad / product, 2 tracks)</span>
+N_req  = T / (2 μ)              = <span class="r">294 kN</span>
+p_req  = N_req → cylinders      = <span class="r">183 bar</span>  <span class="g">(set 210 bar)</span>
+
+<span class="c">// Example 2: chain, two strands per track</span>
+Chain pull per track at N_req    = <span class="r">79.9 kN</span>
+F_strand                          = <span class="r">40.0 kN</span>
+Safety to breaking at N_d         = <span class="r">6.12</span>   <span class="g">(concept chain: 1.5)</span>
+
+<span class="c">// Example 3: drive</span>
+v_max 600 m/h → drum              = <span class="r">10.0 rpm</span>
+Torque at N_d                     = <span class="r">13.4 kN·m</span>
+Motor power per track             = <span class="r">14.2 kW</span>
+Gear ratio at 50 Hz               = <span class="r">i = 147</span>
+
+<span class="c">// Example 4: lifting</span>
+Sling leg force with DAF 2.0      = <span class="r">111 kN</span>
+Tilt when lifted (CoG offset 37 mm) = <span class="r">1.75°</span></div>
+      <p style="margin-top:12px;font-size:14px">The workbook is rebuilt by a script from a plain-text model, so every number in the design documents can be traced to a formula. An English copy with the same formulas was produced for the client.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6b CALC FIGURES -->
+<section data-day="Day 2 — calculations">
+  <div class="kicker rv">From the calculation workbook</div>
+  <h2 class="rv d1">Every number has a <span class="grad">scheme behind it</span>. Labels are linked to live formulas.</h2>
+  <div class="cgrid">
+    <figure class="rv d1 paper cfig" data-lb="img/calc/N1.png"><img src="img/calc/N1.png" alt=""><figcaption>Rope held by friction: required squeeze 294 kN</figcaption></figure>
+    <figure class="rv d2 paper cfig" data-lb="img/calc/P1.png"><img src="img/calc/P1.png" alt=""><figcaption>Forces in the clamp, design squeeze 385 kN</figcaption></figure>
+    <figure class="rv d3 paper cfig" data-lb="img/calc/S1.png"><img src="img/calc/S1.png" alt=""><figcaption>C-frame: squeeze moment carried by the belts</figcaption></figure>
+    <figure class="rv d4 paper cfig" data-lb="img/calc/G1.png"><img src="img/calc/G1.png" alt=""><figcaption>Track module beam on two journals</figcaption></figure>
+    <figure class="rv d1 paper cfig" data-lb="img/calc/G2.png"><img src="img/calc/G2.png" alt=""><figcaption>Journal Ø160 / Ø140: sections, bronze and cone</figcaption></figure>
+    <figure class="rv d2 paper cfig" data-lb="img/calc/B1.png"><img src="img/calc/B1.png" alt=""><figcaption>Machine on four load pins, marine accelerations</figcaption></figure>
+    <figure class="rv d3 paper cfig" data-lb="img/calc/L1.png"><img src="img/calc/L1.png" alt=""><figcaption>Lifting on two padeyes, DAF 2.0</figcaption></figure>
+    <figure class="rv d4 paper cfig" data-lb="img/calc/E1.png"><img src="img/calc/E1.png" alt=""><figcaption>Three carriage positions checked against the height limit</figcaption></figure>
+    <figure class="rv d1 paper cfig" data-lb="img/calc/D1.png"><img src="img/calc/D1.png" alt=""><figcaption>Drive power flow: motor → gearbox → spline → drum → chain</figcaption></figure>
+    <figure class="rv d2 paper cfig" data-lb="img/calc/M1.png"><img src="img/calc/M1.png" alt=""><figcaption>Mass by item, from the workbook</figcaption></figure>
+    <figure class="rv d3 paper cfig" data-lb="img/calc/U_5.png"><img src="img/calc/U_5.png" alt=""><figcaption>Columns sheet: every check against the 1.0 line</figcaption></figure>
+    <figure class="rv d4 paper cfig" data-lb="img/calc/TS.png"><img src="img/calc/TS.png" alt=""><figcaption>Highest utilisation per sheet, all ≤ 1.0</figcaption></figure>
+  </div>
+</section>
+
+<!-- 7 STAGES -->
+<section data-day="Days 3–4 — modelling">
+  <div class="kicker rv">Days 3–4 · 3D modelling in Inventor</div>
+  <h2 class="rv d1">Eight modelling stages, <span class="grad">~130 verified steps</span>, each checked against numbers.</h2>
+  <div class="stages">
+    <div class="stg rv d1" data-lb="img/main_top.png"><div class="im"><img src="img/main_top.png" alt=""></div><div class="tx"><b>STAGE 1</b><h3>Skeleton &amp; block model</h3><p>One master skeleton with key parameters drives the layout of the whole machine.</p></div></div>
+    <div class="stg rv d2" data-lb="img/sub_track.png"><div class="im"><img src="img/sub_track.png" alt=""></div><div class="tx"><b>STAGE 2</b><h3>Track module</h3><p>Welded RHS frame, rails, drums, bearings, cartridges.</p></div></div>
+    <div class="stg rv d3" data-lb="img/cu_tracks.png"><div class="im"><img src="img/cu_tracks.png" alt=""></div><div class="tx"><b>STAGE 3</b><h3>Chain, tension, guards</h3><p>FV250 chain with pads, tensioner, motor cradle, drum guards.</p></div></div>
+    <div class="stg rv d4" data-lb="img/sub_sled.png"><div class="im"><img src="img/sub_sled.png" alt=""></div><div class="tx"><b>STAGE 4</b><h3>Sled</h3><p>Raft, spine box, columns, trunnions, gate plates, deck.</p></div></div>
+    <div class="stg rv d1" data-lb="img/sub_carriage.png"><div class="im"><img src="img/sub_carriage.png" alt=""></div><div class="tx"><b>STAGE 5</b><h3>Carriage &amp; cylinders</h3><p>Carriage box, sleeves, guides, cylinder pins and keepers.</p></div></div>
+    <div class="stg rv d2" data-lb="img/sub_base.png"><div class="im"><img src="img/sub_base.png" alt=""></div><div class="tx"><b>STAGE 6</b><h3>Base</h3><p>Deck-welded base frame on four Ø60 pins, two of them load pins.</p></div></div>
+    <div class="stg rv d3" data-lb="img/sub_gatefork.png"><div class="im"><img src="img/sub_gatefork.png" alt=""></div><div class="tx"><b>STAGE 7</b><h3>Gates &amp; equipment</h3><p>Roller gates, HPU, cabinet, resistors, final assembly.</p></div></div>
+    <div class="stg rv d4" data-lb="img/main_rear.png"><div class="im"><img src="img/main_rear.png" alt=""></div><div class="tx"><b>STAGE 8</b><h3>Engineer's mark-ups</h3><p>Review comments placed in 3D and implemented: guards, bellows, oil trays.</p></div></div>
+  </div>
+</section>
+
+<!-- 8 COMPARE -->
+<section data-day="Day 1 vs Day 4">
+  <div class="kicker rv">Before / after</div>
+  <h2 class="rv d1">Drag to compare: <span class="grad">received concept</span> and the <span class="blue">v5 model</span>.</h2>
+  <div class="cmp rv d2" id="cmp">
+    <div class="lay"><img src="img/concept.png" alt="Concept"></div>
+    <div class="lay top" id="cmpTop"><img src="img/main_hero.png" alt="v5"></div>
+    <div class="lbl" style="left:14px">RECEIVED CONCEPT</div><div class="lbl" style="right:14px;color:var(--accent)">DESIGN v5</div>
+    <div class="hand" id="cmpHand"></div>
+    <input type="range" min="0" max="100" value="50" id="cmpIn" aria-label="Compare">
+  </div>
+</section>
+
+<!-- 9 GALLERY -->
+<section data-day="Day 4 — details">
+  <div class="kicker rv">Detail</div>
+  <h2 class="rv d1">Modelled the way a manufacturer needs it: <span class="grad">welds, fits, fasteners, maintenance access</span>.</h2>
+  <div class="cols c3" style="margin-top:18px">
+    <div class="rv d1"><div class="shot fix" data-lb="img/cu_gate.png"><img src="img/cu_gate.png" alt=""></div><div class="cap">Roller gate on a fork, opens for product loading</div></div>
+    <div class="rv d2"><div class="shot fix" data-lb="img/cu_columns.png"><img src="img/cu_columns.png" alt=""></div><div class="cap">Carriage on columns: bronze belts, bellows, sleeve caps</div></div>
+    <div class="rv d3"><div class="shot fix" data-lb="img/cu_drive.png"><img src="img/cu_drive.png" alt=""></div><div class="cap">Drive end: gearbox on a cartridge, motor guards</div></div>
+    <div class="rv d1"><div class="shot fix" data-lb="img/sub_cylinder.png"><img src="img/sub_cylinder.png" alt=""></div><div class="cap">Clamping cylinder Ø125/70, replaceable without a crane</div></div>
+    <div class="rv d2"><div class="shot fix" data-lb="img/main_front.png"><img src="img/main_front.png" alt=""></div><div class="cap">Front view, product loading side</div></div>
+    <div class="rv d3"><div class="shot fix" data-lb="img/main_end.png"><img src="img/main_end.png" alt=""></div><div class="cap">End view along the product</div></div>
+  </div>
+</section>
+
+<!-- 10 NUMBERS -->
+<section data-day="Totals">
+  <div class="kicker rv">The output of four days</div>
+  <h2 class="rv d1">Not a picture. <span class="grad">A documented engineering package.</span></h2>
+  <div class="bign">
+    <div class="card rv d1"><div class="n" data-count="216">0</div><div class="l">parts in Inventor, materials and colours assigned</div></div>
+    <div class="card rv d2"><div class="n" data-count="23">0</div><div class="l">assemblies, mated and skeleton-driven</div></div>
+    <div class="card rv d3"><div class="n" data-count="130">0</div><div class="l">modelling steps, each verified in Inventor</div></div>
+    <div class="card rv d4"><div class="n" data-count="405">0</div><div class="l">iLogic / API scripts written and run</div></div>
+    <div class="card rv d1"><div class="n" data-count="39">0</div><div class="l">independent design &amp; model reviews</div></div>
+    <div class="card rv d2"><div class="n" data-count="103">0</div><div class="l">strength &amp; geometry checks, all ≤ 1.0</div></div>
+    <div class="card rv d3"><div class="n" data-count="9274">0</div><div class="l">kg total mass, from the model (limit 10 000)</div></div>
+    <div class="card rv d4"><div class="n" data-count="34">0</div><div class="l">calculation schemes &amp; charts with live labels</div></div>
+  </div>
+</section>
+
+<!-- 11 VERSUS -->
+<section data-day="Impact">
+  <div class="kicker rv">What changes</div>
+  <h2 class="rv d1">The bottleneck moves <span class="grad">from drafting hours to engineering judgement</span>.</h2>
+  <div class="vs">
+    <div class="lane old rv d1"><h3>Typical concept phase</h3><p style="font-size:13px">Indicative, for a machine of this size</p>
+      <div class="gantt" data-g>
+        <div class="g"><span>Concept options</span><i data-w="30"></i></div>
+        <div class="g"><span>Hand calculations</span><i data-w="45"></i></div>
+        <div class="g"><span>3D modelling</span><i data-w="85"></i></div>
+        <div class="g"><span>Internal reviews</span><i data-w="35"></i></div>
+        <div class="g"><span>Revisions</span><i data-w="55"></i></div>
+      </div><p style="margin-top:12px">Several engineers and designers over <b style="color:#fff">weeks</b>. Revisions are expensive, so they are avoided.</p></div>
+    <div class="lane new rv d2"><h3>This project</h3><p style="font-size:13px">Measured from the project journal</p>
+      <div class="gantt" data-g>
+        <div class="g"><span>Concept v2 → v5</span><i data-w="6"></i></div>
+        <div class="g"><span>Live workbook</span><i data-w="4"></i></div>
+        <div class="g"><span>3D model, 8 stages</span><i data-w="9"></i></div>
+        <div class="g"><span>Independent reviews</span><i data-w="3"></i></div>
+        <div class="g"><span>Revisions</span><i data-w="3"></i></div>
+      </div><p style="margin-top:12px">One engineer, <b style="color:var(--accent)">four days</b>. A revision costs minutes, so the design was revised five times and every node was challenged.</p></div>
+  </div>
+  <p class="rv d3" style="margin-top:20px">The engineer stayed in charge: every concept, every CAD change and every rule came from or was approved by a human. The AI took over the reading, checking, calculating, drawing and modelling.</p>
+</section>
+
+<!-- 12 FINAL -->
+<section id="final" data-day="Day 4">
+  <div class="kicker rv">The question</div>
+  <h1 class="rv d1">Four days. One engineer. <span class="grad">A production-ready concept.</span></h1>
+  <div class="q rv d2">So how many people does the next project <em>really</em> need?</div>
+  <img class="rv d3" src="img/main_hero.png" alt="Final model">
+  <div class="btw rv d4">P.S. This whole presentation, with every render, scheme and number in it, was prepared by the same AI in <b>27 minutes</b> of working time.</div>
+</section>
+
+<div id="lb"><img alt=""></div>
+
+<script>
+(function(){
+  // review mode: #print-N shows section N fully rendered (no animation)
+  if(location.hash.indexOf('#print')===0){
+    var st=document.createElement('style');st.textContent='*{transition:none!important;animation:none!important}html{scroll-snap-type:none!important;scroll-behavior:auto!important}';document.head.appendChild(st);
+    document.querySelectorAll('.rv').forEach(function(e){e.classList.add('in');});
+    document.querySelectorAll('[data-count]').forEach(function(e){e.dataset.done=1;e.textContent=(+e.dataset.count).toLocaleString('en-US');});
+    document.querySelectorAll('.fill,[data-g] i').forEach(function(b){b.style.width=b.dataset.w+'%';});
+    var pn=parseInt(location.hash.slice(7),10);
+    if(pn)document.querySelectorAll('section').forEach(function(s,i){if(i!==pn-1)s.style.display='none';});
+  }
+  var secs=[].slice.call(document.querySelectorAll('section'));
+  var dots=document.getElementById('dots'), clk=document.getElementById('clk'), bar=document.getElementById('bar');
+  secs.forEach(function(s,i){var a=document.createElement('a');a.href='#';a.title=s.getAttribute('data-day')||'';a.onclick=function(e){e.preventDefault();s.scrollIntoView();};dots.appendChild(a);});
+  var dl=[].slice.call(dots.children);
+
+  function count(el){
+    if(el.dataset.done)return; el.dataset.done=1;
+    var to=+el.dataset.count, t0=null, dur=1600;
+    function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/dur);k=1-Math.pow(1-k,3);
+      el.textContent=Math.round(to*k).toLocaleString('en-US');if(k<1)requestAnimationFrame(f);}
+    requestAnimationFrame(f);
+  }
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(!e.isIntersecting)return;
+    e.target.classList.add('in');
+    e.target.querySelectorAll&&e.target.querySelectorAll('[data-count]').forEach(count);
+    if(e.target.dataset.count)count(e.target);
+    e.target.querySelectorAll&&e.target.querySelectorAll('.fill,[data-g] i').forEach(function(b){b.style.width=b.dataset.w+'%';});
+  });},{threshold:.2});
+  document.querySelectorAll('.rv,[data-count]').forEach(function(el){io.observe(el);});
+  setTimeout(function(){document.querySelectorAll('#hero .rv').forEach(function(e){e.classList.add('in');});},50);
+
+  var so=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(e.isIntersecting){var i=secs.indexOf(e.target);dl.forEach(function(d,j){d.classList.toggle('on',j===i);});clk.textContent=e.target.getAttribute('data-day')||'';}
+  });},{threshold:.55});
+  secs.forEach(function(s){so.observe(s);});
+  window.addEventListener('scroll',function(){var h=document.documentElement;bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
+
+  document.addEventListener('keydown',function(e){
+    if(document.getElementById('lb').classList.contains('on')){if(e.key==='Escape')closeLb();return;}
+    var y=window.scrollY+window.innerHeight*0.4, i=0;
+    secs.forEach(function(s,j){if(s.offsetTop<=y)i=j;});
+    if(e.key==='ArrowDown'||e.key==='PageDown'||e.key===' '){e.preventDefault();(secs[i+1]||secs[i]).scrollIntoView();}
+    if(e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();(secs[i-1]||secs[0]).scrollIntoView();}
+  });
+
+  // versions
+  var tabs=[].slice.call(document.querySelectorAll('#vtabs button')), panels=[].slice.call(document.querySelectorAll('.vpanel'));
+  function showV(v){tabs.forEach(function(b){b.classList.toggle('on',b.dataset.v===v);});panels.forEach(function(p){p.classList.toggle('on',p.dataset.v===v);});}
+  tabs.forEach(function(b){b.onclick=function(){showV(b.dataset.v);stopAuto();};});
+  var vi=0, auto=setInterval(function(){vi=(vi+1)%4;showV(String(vi+2));},5000);
+  function stopAuto(){clearInterval(auto);}
+
+  // pipeline animation
+  var steps=[].slice.call(document.querySelectorAll('#pipe .step')), si=0;
+  setInterval(function(){steps.forEach(function(s,j){s.classList.toggle('lit',j===si);});si=(si+1)%steps.length;},900);
+
+  // compare
+  var cin=document.getElementById('cmpIn'), top=document.getElementById('cmpTop'), hand=document.getElementById('cmpHand');
+  function cmp(){var v=cin.value;top.style.clipPath='inset(0 0 0 '+v+'%)';hand.style.left=v+'%';}
+  cin.addEventListener('input',cmp);cmp();
+
+  // lightbox
+  var lb=document.getElementById('lb'), lbi=lb.querySelector('img');
+  document.querySelectorAll('[data-lb]').forEach(function(el){el.addEventListener('click',function(){
+    lbi.src=el.dataset.lb; lb.classList.toggle('paper',el.classList.contains('paper')); lb.classList.add('on');});});
+  function closeLb(){lb.classList.remove('on');}
+  lb.onclick=closeLb;
+
+  // hero network canvas
+  var cv=document.getElementById('net'), cx=cv.getContext('2d'), P=[], W, H;
+  function rs(){W=cv.width=cv.offsetWidth*devicePixelRatio;H=cv.height=cv.offsetHeight*devicePixelRatio;}
+  rs();window.addEventListener('resize',rs);
+  for(var i=0;i<70;i++)P.push({x:Math.random(),y:Math.random(),vx:(Math.random()-.5)*.0006,vy:(Math.random()-.5)*.0006});
+  (function draw(){
+    cx.clearRect(0,0,W,H);
+    var g=cx.createRadialGradient(W*.7,H*.5,0,W*.7,H*.5,W*.6);g.addColorStop(0,'#1a2a48');g.addColorStop(1,'#0a0e16');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    P.forEach(function(p){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>1)p.vx*=-1;if(p.y<0||p.y>1)p.vy*=-1;});
+    for(var a=0;a<P.length;a++)for(var b=a+1;b<P.length;b++){
+      var dx=(P[a].x-P[b].x)*W, dy=(P[a].y-P[b].y)*H, d=Math.sqrt(dx*dx+dy*dy), m=W*.12;
+      if(d<m){cx.strokeStyle='rgba(242,178,48,'+(0.18*(1-d/m))+')';cx.lineWidth=devicePixelRatio;cx.beginPath();cx.moveTo(P[a].x*W,P[a].y*H);cx.lineTo(P[b].x*W,P[b].y*H);cx.stroke();}
+    }
+    P.forEach(function(p){cx.fillStyle='#7fb2ff88';cx.beginPath();cx.arc(p.x*W,p.y*H,1.8*devicePixelRatio,0,7);cx.fill();});
+    requestAnimationFrame(draw);
+  })();
+})();
+</script>
+</body>
+</html>
